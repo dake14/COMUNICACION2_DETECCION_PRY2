@@ -1,4 +1,12 @@
-"""Afina el recuperador en GPU con canales variables, interferencias y el banco ampliado de canales."""
+"""Afina el recuperador en GPU con canales variables, interferencias y el banco ampliado de canales.
+
+Regulador de ISI (2026-11-28): ``--isi-fraccion f`` le da a una fracción f de los ejemplos un nivel de ecos
+U(0, 30) dB (relación trayecto principal / ecos, ``src/banco/isi.py``), sorteado con un generador aparte: con f = 0
+los datos son idénticos a los de siempre. ``--rondas N`` corta por rondas en vez de minutos (comparación justa entre
+GPU distintas) y ``--base`` elige el punto de partida.
+
+    .venv/Scripts/python.exe -m experiments.exp_c7_recuperador --base results/cascada/modelos_robustos/recuperador.pt         --rondas 40 --isi-fraccion 0.5 --salida results/cascada/modelos_isi/recuperador_graduado.pt
+"""
 import argparse
 import json
 import math
@@ -21,20 +29,22 @@ BASE = Path("results/cascada/modelos/recuperador.pt")
 
 
 # ──────────────────────────────  Datos  ──────────────────────────────
-def lote(semilla, n):
+def lote(semilla, n, fraccion=0.0):
     rng = np.random.default_rng(semilla)
+    rng_isi = np.random.default_rng([semilla, 7])
     entrada = np.empty((n, LARGO), np.complex64)
     objetivo = np.empty((n, LARGO), np.complex64)
     canales = []
     for i in range(n):
-        r = transmitir_variado(geometria_aleatoria(rng), N_SIMBOLOS + 4, rng)
+        isi = float(rng_isi.uniform(0.0, 30.0)) if fraccion > 0 and rng_isi.uniform() < fraccion else None
+        r = transmitir_variado(geometria_aleatoria(rng), N_SIMBOLOS + 4, rng, isi_db=isi)
         entrada[i], objetivo[i] = r["iq"][:LARGO], r["limpia"][:LARGO]
         canales.append(r["canal"])
     return entrada, objetivo, canales
 
 
-def generar(semillas, por_lote, trabajos):
-    partes = Parallel(n_jobs=trabajos)(delayed(lote)(int(s), por_lote) for s in semillas)
+def generar(semillas, por_lote, trabajos, fraccion=0.0):
+    partes = Parallel(n_jobs=trabajos)(delayed(lote)(int(s), por_lote, fraccion) for s in semillas)
     x = a_tensor(np.concatenate([p[0] for p in partes]))
     t = a_tensor(np.concatenate([p[1] for p in partes]))
     return x, t, [c for p in partes for c in p[2]]
@@ -66,27 +76,33 @@ def main():
     p.add_argument("--pool", type=int, default=24000)
     p.add_argument("--trabajos", type=int, default=10)
     p.add_argument("--salida", default="results/cascada/modelos_robustos/recuperador.pt")
+    p.add_argument("--base", default=str(BASE))
+    p.add_argument("--rondas", type=int, default=None, help="Corta tras N rondas (y la tasa sigue las rondas).")
+    p.add_argument("--isi-fraccion", type=float, default=0.0)
     a = p.parse_args()
+    Path(a.salida).parent.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(SEMILLA)
     disp = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     semillas = np.random.SeedSequence(SEMILLA)
     val_x, val_t, val_c = generar(semillas.generate_state(16), 150, a.trabajos)
-    modelo = cargar_recuperador(BASE).to(disp)
+    modelo = cargar_recuperador(a.base).to(disp)
     antes = perdidas(modelo, val_x, val_t, disp)
     inicial = {"val": round(float(antes.mean()), 4), "por_canal": por_canal(antes, val_c)}
     print(json.dumps({"inicial": inicial}), flush=True)
     optimizador = torch.optim.AdamW(modelo.parameters(), lr=3e-4, weight_decay=1e-5)
     inicio, limite = time.time(), a.minutos * 60
     mejor, paso, ronda, historia = float(antes.mean()), 0, 0, []
-    while time.time() - inicio < limite:
+    seguir = (lambda: ronda < a.rondas) if a.rondas else (lambda: time.time() - inicio < limite)
+    while seguir():
         ronda += 1
-        x, t, _ = generar(np.random.SeedSequence([SEMILLA, ronda]).generate_state(24), a.pool // 24, a.trabajos)
+        x, t, _ = generar(np.random.SeedSequence([SEMILLA, ronda]).generate_state(24), a.pool // 24, a.trabajos,
+                          a.isi_fraccion)
         modelo.train()
         orden = torch.randperm(len(x))
         acumulado, cuenta = 0.0, 0
         for _ in range(2):
             for i in range(0, len(x) - 63, 64):
-                avance = (time.time() - inicio) / limite
+                avance = ((ronda - 1 + i / len(x)) / a.rondas) if a.rondas else (time.time() - inicio) / limite
                 if avance >= 1:
                     break
                 for g in optimizador.param_groups:

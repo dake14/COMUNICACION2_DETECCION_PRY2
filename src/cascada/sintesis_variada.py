@@ -4,7 +4,10 @@ CONTRATO (unidad U2, cerrado):
 
 Dependencias permitidas (lista cerrada): dataclasses.replace, numpy,
 src.cascada.sintesis (SPS, condicion_aleatoria, transmitir), src.banco.canales_extra (TODOS_CANALES),
-src.banco.canales (potencia).
+src.banco.canales (potencia), src.banco.isi (nivel_isi).
+
+``isi_db`` (agregado 2026-11-28): relación trayecto principal / ecos para el canal sorteado (``src/banco/isi.py``);
+None deja los ecos sorteados. Se aplica con ``nivel_isi`` alrededor de ``medio.antes``.
 
 - ``CANALES_ENTRENAMIENTO``: tupla con los nombres de ``TODOS_CANALES`` cuyo ``Canal.gnuradio`` es False,
   excluyendo "ideal" y "proyecto", en el orden del diccionario.
@@ -33,6 +36,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from src.banco.isi import nivel_isi
 from src.banco.canales import potencia
 from src.banco.canales_extra import TODOS_CANALES
 from src.cascada.sintesis import SPS, condicion_aleatoria, transmitir
@@ -48,7 +52,7 @@ def condicion_limpia(rng):
     return replace(c, taps=np.array([1 + 0j]), snr_db=300.0, bits=None, continua=0j, desbalance=0j)
 
 
-def transmitir_variado(puntos, n_simbolos, rng, prob_canal=0.85, snr_rango=(-5.0, 30.0)):
+def transmitir_variado(puntos, n_simbolos, rng, prob_canal=0.85, snr_rango=(-5.0, 30.0), isi_db=None):
     cond = condicion_limpia(rng)
     r = transmitir(puntos, n_simbolos, cond, rng)
     x = r["iq"].astype(np.complex128)
@@ -59,7 +63,8 @@ def transmitir_variado(puntos, n_simbolos, rng, prob_canal=0.85, snr_rango=(-5.0
         canal = "ideal"
 
     medio = TODOS_CANALES[canal]
-    y = medio.antes(x, float(SPS), rng)[0] if medio.antes is not None else x
+    with nivel_isi(isi_db):
+        y = medio.antes(x, float(SPS), rng)[0] if medio.antes is not None else x
 
     snr = float(rng.uniform(*snr_rango))
     p_ruido = potencia(y) / 10 ** (snr / 10)
