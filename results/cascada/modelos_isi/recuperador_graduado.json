@@ -1,0 +1,278 @@
+{
+ "inicial": {
+  "val": 0.1245,
+  "por_canal": {
+   "amplificador": 0.0516,
+   "cuantizacion": 0.0415,
+   "deriva_portadora": 0.0525,
+   "deriva_reloj": 0.0504,
+   "dos_rayos": 0.125,
+   "ecos_largos": 0.2891,
+   "ideal": 0.0394,
+   "impulsivo": 0.0522,
+   "int_adyacente": 0.0467,
+   "int_barrido": 0.1109,
+   "int_cocanal": 0.0678,
+   "int_pulsos": 0.103,
+   "interferencia": 0.0473,
+   "iq_dc": 0.0614,
+   "lte_epa": 0.0654,
+   "lte_etu": 0.2728,
+   "lte_eva": 0.1651,
+   "mp_corto": 0.1409,
+   "mp_largo": 0.4138,
+   "nakagami": 0.0843,
+   "plano_lento": 0.045,
+   "receptor_barato": 0.08,
+   "ruido_fase": 0.0595,
+   "sombra": 0.1885,
+   "tdl_rayleigh": 0.4655,
+   "tdl_rician": 0.4316,
+   "watterson": 0.1599
+  }
+ },
+ "final": {
+  "val": 0.1228,
+  "por_canal": {
+   "amplificador": 0.05,
+   "cuantizacion": 0.0404,
+   "deriva_portadora": 0.0503,
+   "deriva_reloj": 0.0489,
+   "dos_rayos": 0.121,
+   "ecos_largos": 0.2881,
+   "ideal": 0.0378,
+   "impulsivo": 0.0497,
+   "int_adyacente": 0.0456,
+   "int_barrido": 0.1089,
+   "int_cocanal": 0.0661,
+   "int_pulsos": 0.0989,
+   "interferencia": 0.0458,
+   "iq_dc": 0.0594,
+   "lte_epa": 0.0641,
+   "lte_etu": 0.2732,
+   "lte_eva": 0.1644,
+   "mp_corto": 0.1372,
+   "mp_largo": 0.4136,
+   "nakagami": 0.0822,
+   "plano_lento": 0.0434,
+   "receptor_barato": 0.0781,
+   "ruido_fase": 0.0577,
+   "sombra": 0.1873,
+   "tdl_rayleigh": 0.4655,
+   "tdl_rician": 0.4321,
+   "watterson": 0.1565
+  }
+ },
+ "historia": [
+  {
+   "ronda": 1,
+   "paso": 750,
+   "min": 0.9,
+   "train": 0.1042,
+   "val": 0.1285
+  },
+  {
+   "ronda": 2,
+   "paso": 1500,
+   "min": 1.8,
+   "train": 0.106,
+   "val": 0.1292
+  },
+  {
+   "ronda": 3,
+   "paso": 2250,
+   "min": 2.7,
+   "train": 0.1069,
+   "val": 0.1277
+  },
+  {
+   "ronda": 4,
+   "paso": 3000,
+   "min": 3.6,
+   "train": 0.1028,
+   "val": 0.1276
+  },
+  {
+   "ronda": 5,
+   "paso": 3750,
+   "min": 4.5,
+   "train": 0.1049,
+   "val": 0.1285
+  },
+  {
+   "ronda": 6,
+   "paso": 4500,
+   "min": 5.4,
+   "train": 0.1035,
+   "val": 0.1276
+  },
+  {
+   "ronda": 7,
+   "paso": 5250,
+   "min": 6.3,
+   "train": 0.1032,
+   "val": 0.1274
+  },
+  {
+   "ronda": 8,
+   "paso": 6000,
+   "min": 7.2,
+   "train": 0.1052,
+   "val": 0.1267
+  },
+  {
+   "ronda": 9,
+   "paso": 6750,
+   "min": 8.1,
+   "train": 0.1057,
+   "val": 0.1278
+  },
+  {
+   "ronda": 10,
+   "paso": 7500,
+   "min": 9.0,
+   "train": 0.106,
+   "val": 0.1272
+  },
+  {
+   "ronda": 11,
+   "paso": 8250,
+   "min": 9.9,
+   "train": 0.1043,
+   "val": 0.1262
+  },
+  {
+   "ronda": 12,
+   "paso": 9000,
+   "min": 10.8,
+   "train": 0.1034,
+   "val": 0.1261
+  },
+  {
+   "ronda": 13,
+   "paso": 9750,
+   "min": 11.7,
+   "train": 0.1024,
+   "val": 0.1263
+  },
+  {
+   "ronda": 14,
+   "paso": 10500,
+   "min": 12.6,
+   "train": 0.1017,
+   "val": 0.1254
+  },
+  {
+   "ronda": 15,
+   "paso": 11250,
+   "min": 13.5,
+   "train": 0.1022,
+   "val": 0.1252
+  },
+  {
+   "ronda": 16,
+   "paso": 12000,
+   "min": 14.4,
+   "train": 0.102,
+   "val": 0.1256
+  },
+  {
+   "ronda": 17,
+   "paso": 12750,
+   "min": 15.3,
+   "train": 0.1035,
+   "val": 0.1253
+  },
+  {
+   "ronda": 18,
+   "paso": 13500,
+   "min": 16.2,
+   "train": 0.1038,
+   "val": 0.1248
+  },
+  {
+   "ronda": 19,
+   "paso": 14250,
+   "min": 17.1,
+   "train": 0.0993,
+   "val": 0.1241
+  },
+  {
+   "ronda": 20,
+   "paso": 15000,
+   "min": 18.1,
+   "train": 0.1017,
+   "val": 0.1242
+  },
+  {
+   "ronda": 21,
+   "paso": 15750,
+   "min": 19.0,
+   "train": 0.1015,
+   "val": 0.1241
+  },
+  {
+   "ronda": 22,
+   "paso": 16500,
+   "min": 20.5,
+   "train": 0.102,
+   "val": 0.1239
+  },
+  {
+   "ronda": 23,
+   "paso": 17250,
+   "min": 22.9,
+   "train": 0.1003,
+   "val": 0.1234
+  },
+  {
+   "ronda": 24,
+   "paso": 18000,
+   "min": 25.4,
+   "train": 0.1025,
+   "val": 0.1232
+  },
+  {
+   "ronda": 25,
+   "paso": 18750,
+   "min": 27.8,
+   "train": 0.1015,
+   "val": 0.123
+  },
+  {
+   "ronda": 26,
+   "paso": 19500,
+   "min": 30.3,
+   "train": 0.0999,
+   "val": 0.1231
+  },
+  {
+   "ronda": 27,
+   "paso": 20250,
+   "min": 32.7,
+   "train": 0.1003,
+   "val": 0.1228
+  },
+  {
+   "ronda": 28,
+   "paso": 21000,
+   "min": 35.1,
+   "train": 0.1023,
+   "val": 0.1228
+  },
+  {
+   "ronda": 29,
+   "paso": 21750,
+   "min": 37.6,
+   "train": 0.1012,
+   "val": 0.1228
+  },
+  {
+   "ronda": 30,
+   "paso": 22500,
+   "min": 40.0,
+   "train": 0.1016,
+   "val": 0.1229
+  }
+ ]
+}

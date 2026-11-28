@@ -32,3 +32,5 @@ tmp/
 *.c64
 results/familias_graduada/
 results/cluster/
+results/familias_base/
+results/familias_rec_*/

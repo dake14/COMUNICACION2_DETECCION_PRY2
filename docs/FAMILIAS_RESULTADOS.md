@@ -470,7 +470,35 @@ de los experimentos reparte sus archivos entre esta PC y DAKE-PC por Dask. Las d
 enrutador (|ΔP| ≤ 6·10⁻⁷) y huellas de la cascada iguales hasta 10⁻³ (CPU Intel frente a AMD). Hay que sincronizar los
 modelos de `results/` (no todos están en git) y reiniciar los trabajadores antes de cada corrida; el script lo hace.
 
+## Ecualizador ciego y recuperador con ISI graduada (2026-11-28)
+
+**Ecualizador lineal ciego** (prototipo, 1 800 archivos de la curva, exactitud del decisor de constelación): la ruta
+actual (FSE T/2 de 17 coeficientes, autofoco y refino dirigido por los modos) da 56,1 %. Arrancar con CMA da 55,7 %, y
+CMA con 33 coeficientes, 52,4 %. Como cota de diagnóstico (no es parte del sistema: en uso real no se conoce la
+modulación) se le dio al refino el alfabeto verdadero: 58,3 %, apenas +2 a 4 puntos en cada nivel de ISI. Si ni con el
+alfabeto correcto mejora, la ecualización lineal no es el camino. La tasa de símbolo ciega acierta 84 % con ecos a 0 dB
+frente a 91 % a 30 dB: tampoco es la causa principal.
+
+**Recuperador reentrenado** (`exp_c7_recuperador --isi-fraccion --rondas --base`): desde el recuperador robusto, 30
+rondas (22 500 pasos) en cada GPU a la vez. Graduado (RTX 3080): la mitad de los ejemplos con ecos a U(0, 30) dB.
+Control (RTX 5060, DAKE-PC): el mismo entreno con ecos naturales, para separar el efecto del regulador del de entrenar
+más. Con cada uno se rehicieron símbolos, especialista QAM/APSK, huellas, mediciones, decisor y curva (modelos en
+`results/cascada/modelos_isi`, resultados en `results/familias_rec_*`, sin subir).
+
+| Conocidas, SNR ≥ 10 (con umbral) | Actual | Control | Graduado |
+|---|---|---|---|
+| Pérdida de validación del recuperador | 0,1245 | 0,1222 | 0,1228 |
+| Evaluación, todas | 70,4 % | 71,0 % | 70,1 % |
+| · canales con ecos / sin ecos | 52,2 / 84,5 % | 52,6 / 85,3 % | 50,9 / 85,0 % |
+| Desconocidas detectadas | 38,4 % | 37,3 % | 38,6 % |
+| Curva, ecos a 0 / 5 / 10 dB | 51,2 / 63,3 / 75,5 % | 51,0 / 62,8 / 76,5 % | 50,8 / 63,2 / 75,7 % |
+| Curva, ecos a 15 / 20 / 30 dB | 83,4 / 87,9 / 89,5 % | 83,1 / 87,8 / 89,5 % | 84,1 / 88,0 / 89,6 % |
+
+Tampoco cambia nada: todas las diferencias están dentro del ruido (±1,2 puntos con 1 512 archivos por nivel). Con la
+arquitectura actual (8 muestras por símbolo, ventana de 1 024) el recuperador no aprende a deshacer ecos
+fuertes ni viéndolos más seguido. Siguen activos el recuperador y los modelos de siempre.
+
 ## Falta
 - 128QAM frente a 256QAM: haría falta más SNR o más símbolos; la prueba no puede inventar la separación.
 - GMSK frente a MSK: U8 no separa BT 0,3.
-- El multitrayecto sigue débil, como en la cascada: entrenar con ISI graduada no lo arregla (ver arriba); falta un ecualizador ciego en la recuperación.
+- El multitrayecto sigue débil, como en la cascada: ni entrenar las etapas con ISI graduada, ni un ecualizador lineal ciego, ni reentrenar el recuperador con ISI lo arreglan (ver arriba). Lo que queda es un cambio de arquitectura (ecualizador no lineal / decisión realimentada, o más contexto que 1 024 muestras).
