@@ -1,188 +1,76 @@
 <!doctype html>
-<html lang="es" data-theme="dark">
+<html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Analizador de modulaciones</title>
+  <title>Clasificador de modulaciones</title>
   <link rel="stylesheet" href="/estilo.css">
 </head>
 <body>
-  <header class="barra">
-    <div>
-      <h1>Analizador de modulaciones</h1>
-      <p>Carga una señal I/Q y revisa cómo la recupera y clasifica la cascada.</p>
-    </div>
-    <div class="barra-derecha">
-      <nav class="navegacion" aria-label="Páginas">
-        <a href="/" aria-current="page">Analizador</a>
-        <a href="/confusion">Matrices de confusión</a>
-      </nav>
-      <p id="estado-global" class="estado" role="status">Preparando…</p>
+  <header class="portada">
+    <div class="portada-texto">
+      <h1>Clasificador de modulaciones</h1>
+      <p>Sube una captura I/Q y obtén su modulación, constelación y espectro.</p>
     </div>
   </header>
 
-  <div class="distribucion">
-    <aside class="lateral" aria-label="Datos de entrada">
-      <section class="tarjeta">
-        <h2>Señal</h2>
-        <label id="zona" class="zona" for="archivo" tabindex="0">
-          <strong>Suelta aquí tu archivo</strong>
-          <span>o haz clic para elegirlo</span>
-          <small>.c64 .cfile .bin .cs16 .cu8 .npy .npz .csv .wav</small>
-        </label>
-        <input id="archivo" type="file" hidden>
-        <p id="nombre-archivo" class="nombre-archivo">Ningún archivo cargado</p>
+  <main>
+    <label id="zona" class="zona" for="archivo" tabindex="0">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 20h14"/></svg>
+      <span class="zona-titulo">Arrastra tu archivo aquí o haz clic para elegirlo</span>
+      <span class="zona-formatos">.c64 · .cfile · .bin · .cs16 · .cu8 · .npy · .npz · .csv · .wav</span>
+      <input id="archivo" type="file" hidden>
+    </label>
+    <p id="estado" class="estado" role="status"></p>
+    <div id="error" class="error" role="alert" hidden></div>
 
-        <label class="campo">Formato
-          <select id="formato"></select>
-        </label>
-        <div class="dos">
-          <label class="campo">Muestras por símbolo
-            <input id="sps" inputmode="decimal" placeholder="Automático">
-          </label>
-          <label class="campo">Muestra inicial
-            <input id="inicio" inputmode="numeric" value="0">
-          </label>
+    <div id="resultado" hidden>
+      <section class="decision">
+        <div>
+          <p class="rotulo">Modulación</p>
+          <p id="modulacion" class="modulacion"></p>
+          <p id="detalle" class="detalle"></p>
         </div>
-        <label class="campo">Modelo
-          <select id="motor"></select>
-        </label>
-        <p id="motor-ayuda" class="ayuda"></p>
-        <button id="analizar" class="primario" type="button" disabled>Analizar</button>
+        <dl id="datos" class="datos"></dl>
       </section>
 
-      <section id="tarjeta-banco" class="tarjeta" hidden>
-        <h2>Ejemplo del banco</h2>
-        <label class="campo">Generador <select id="b-generador"></select></label>
-        <label class="campo">Canal <select id="b-canal"></select></label>
-        <div class="dos">
-          <label class="campo">Modulación <select id="b-modulacion"></select></label>
-          <label class="campo">Archivo <select id="b-indice"></select></label>
-        </div>
-        <div class="dos">
-          <button id="b-cargar" type="button">Cargar</button>
-          <button id="b-azar" type="button">Al azar</button>
-        </div>
-      </section>
-    </aside>
-
-    <main class="contenido">
-      <div id="error" class="alerta" role="alert" hidden></div>
-
-      <section id="vacio" class="tarjeta vacio">
-        <h2>Todavía no hay una señal</h2>
-        <p>Suelta un archivo I/Q en cualquier parte de la ventana, o carga un ejemplo del banco.</p>
-      </section>
-
-      <div id="resultado" hidden>
-        <section class="tarjeta decision" aria-label="Decisión">
-          <div>
-            <p class="rotulo">Modulación detectada</p>
-            <p id="d-modulacion" class="modulacion"></p>
-            <p id="d-detalle" class="detalle"></p>
-            <p id="d-alternativas" class="alternativas" hidden></p>
-            <p id="d-equivalentes" class="alternativas" hidden></p>
-            <p id="d-no-cabe" class="alternativas" hidden></p>
-          </div>
-          <dl id="etapas" class="etapas"></dl>
+      <div class="rejilla">
+        <section class="tarjeta">
+          <h2>Constelación</h2>
+          <canvas id="c-constelacion" class="cuadrado" role="img" aria-label="Constelación"></canvas>
+          <p id="p-constelacion" class="pie"></p>
         </section>
-
-        <div class="rejilla">
-          <section class="tarjeta panel-senal">
-            <h2>Señal y espectro</h2>
-            <div class="senales">
-              <figure>
-                <figcaption><i class="muestra serie-i"></i>I <i class="muestra serie-q"></i>Q en el tiempo</figcaption>
-                <canvas id="c-tiempo" role="img" aria-label="Componentes I y Q en el tiempo"></canvas>
-              </figure>
-              <figure>
-                <figcaption>Espectro de potencia (dB)</figcaption>
-                <canvas id="c-espectro" role="img" aria-label="Espectro de potencia"></canvas>
-              </figure>
-              <figure>
-                <figcaption>Envolvente |x|</figcaption>
-                <canvas id="c-envolvente" role="img" aria-label="Envolvente"></canvas>
-              </figure>
-              <figure>
-                <figcaption>Frecuencia instantánea (ciclos por muestra)</figcaption>
-                <canvas id="c-frecuencia" role="img" aria-label="Frecuencia instantánea"></canvas>
-              </figure>
-            </div>
-            <p id="p-senal" class="pie"></p>
-          </section>
-
-          <section class="tarjeta panel-constelacion">
-            <div class="cabecera">
-              <h2>Constelación</h2>
-              <div class="segmentos" role="group" aria-label="Señal mostrada">
-                <button id="v-recuperada" type="button" aria-pressed="true">Recuperada</button>
-                <button id="v-entrada" type="button" aria-pressed="false">Entrada</button>
-              </div>
-            </div>
-            <canvas id="c-constelacion" class="cuadrado" role="img" aria-label="Constelación"></canvas>
-            <p id="p-constelacion" class="pie"></p>
-          </section>
-
-          <section class="tarjeta panel-ojo">
-            <h2>Diagrama de ojo</h2>
-            <div class="ojos">
-              <figure>
-                <figcaption><i class="muestra serie-i"></i>Componente I</figcaption>
-                <canvas id="c-ojo-i" role="img" aria-label="Diagrama de ojo de la componente I"></canvas>
-              </figure>
-              <figure>
-                <figcaption><i class="muestra serie-q"></i>Componente Q</figcaption>
-                <canvas id="c-ojo-q" role="img" aria-label="Diagrama de ojo de la componente Q"></canvas>
-              </figure>
-            </div>
-            <p class="pie">Dos símbolos después de sincronizar y ecualizar. El centro es el instante de decisión.</p>
-          </section>
-
-          <section class="tarjeta panel-familias" hidden>
-            <h2>Enrutador de familias</h2>
-            <div class="cnn">
-              <div>
-                <h3>Familia</h3>
-                <ul id="familias" class="probabilidades"></ul>
-                <p id="p-rama" class="pie"></p>
-              </div>
-              <div>
-                <h3>Qué ve cada especialista</h3>
-                <ul id="especialistas" class="especialistas"></ul>
-                <p id="p-tonos" class="pie" hidden></p>
-              </div>
-            </div>
-          </section>
-
-          <section class="tarjeta panel-cnn">
-            <h2>Salida de la CNN</h2>
-            <div class="cnn">
-              <div>
-                <h3>Probabilidades</h3>
-                <ul id="probabilidades" class="probabilidades"></ul>
-                <p id="p-umbral" class="pie"></p>
-              </div>
-              <div>
-                <h3>Lo que recibe la CNN</h3>
-                <div class="imagenes">
-                  <figure><canvas id="c-cart" class="cuadrado" role="img" aria-label="Densidad cartesiana"></canvas><figcaption>Densidad I/Q</figcaption></figure>
-                  <figure><canvas id="c-polar" class="cuadrado" role="img" aria-label="Densidad polar"></canvas><figcaption>Densidad radio/ángulo</figcaption></figure>
-                </div>
-              </div>
-              <div class="ancho">
-                <h3>Huella de 128 valores</h3>
-                <canvas id="c-huella" class="tira" role="img" aria-label="Huella de la CNN"></canvas>
-                <p id="p-geometria" class="pie"></p>
-              </div>
-            </div>
-          </section>
-        </div>
+        <section class="tarjeta">
+          <h2>Probabilidades</h2>
+          <ul id="probabilidades" class="barras"></ul>
+        </section>
+        <section class="tarjeta">
+          <h2>Señal en el tiempo</h2>
+          <p class="leyenda"><i class="serie-i"></i>I <i class="serie-q"></i>Q</p>
+          <canvas id="c-tiempo" role="img" aria-label="Señal en el tiempo"></canvas>
+        </section>
+        <section class="tarjeta">
+          <h2>Espectro</h2>
+          <p class="leyenda">Potencia en dB · frecuencia en ciclos por muestra</p>
+          <canvas id="c-espectro" role="img" aria-label="Espectro de potencia"></canvas>
+        </section>
+        <section class="tarjeta" id="panel-ojo">
+          <h2>Diagrama de ojo</h2>
+          <p class="leyenda"><i class="serie-i"></i>I <i class="serie-q"></i>Q</p>
+          <canvas id="c-ojo-i" role="img" aria-label="Ojo de la componente I"></canvas>
+          <canvas id="c-ojo-q" role="img" aria-label="Ojo de la componente Q"></canvas>
+        </section>
+        <section class="tarjeta">
+          <h2>Envolvente y frecuencia instantánea</h2>
+          <p class="leyenda"><i class="serie-i"></i>|x| <i class="serie-q"></i>frecuencia</p>
+          <canvas id="c-envolvente" role="img" aria-label="Envolvente"></canvas>
+          <canvas id="c-frecuencia" role="img" aria-label="Frecuencia instantánea"></canvas>
+        </section>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <div id="soltar" class="soltar" hidden>Suelta el archivo para analizarlo</div>
-  <div id="globo" class="globo" hidden></div>
   <script src="/app.js"></script>
 </body>
 </html>
