@@ -20,7 +20,6 @@ WEB = Path(__file__).with_name("web")
 ESTATICOS = {"/": ("index.html", "text/html; charset=utf-8"),
              "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
              "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-             "/cielo.webp": ("cielo.webp", "image/webp"),
              "/confusion": ("confusion.html", "text/html; charset=utf-8"),
              "/confusion.js": ("confusion.js", "text/javascript; charset=utf-8")}
 CONFUSION = Path(__file__).resolve().parents[2] / "results" / "familias" / "confusion" / "confusion.json"

@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const COLOR = { fondo: "#ffffff", rejilla: "#edf2f8", eje: "#c9d6e6", texto: "#7a8ba1", i: "31,127,224", q: "214,64,43" };
+const COLOR = { fondo: "#111a2c", rejilla: "#1b2740", eje: "#2d3d5c", texto: "#7486a3", i: "56,189,248", q: "240,97,74" };
 const ESTADO = { datos: null };
 
 // ─────────────────────────────  Lienzo  ─────────────────────────────
@@ -82,7 +82,8 @@ const nombre = (m) => ({ DESCONOCIDA: "Desconocida", INDETERMINADA: "Sin decidir
 function dibujarConstelacion(d) {
   const fuente = d.constelacion || d.entrada;
   const { g, e } = marco("c-constelacion", -2.2, 2.2, -2.2, 2.2, [-2, -1, 0, 1, 2], [-2, -1, 0, 1, 2]);
-  g.fillStyle = `rgba(${COLOR.i},0.35)`;
+  g.globalCompositeOperation = "lighter";
+  g.fillStyle = `rgba(${COLOR.i},0.45)`;
   fuente.x.forEach((x, i) => g.fillRect(e.x(x) - 1.2, e.y(fuente.y[i]) - 1.2, 2.4, 2.4));
   g.restore();
   $("p-constelacion").textContent = d.constelacion
@@ -114,7 +115,8 @@ function dibujarSenal(s) {
 
 function dibujarOjo(id, trazas, tiempo, rgb) {
   const { g, e } = marco(id, -1, 1, -2, 2, [-1, -0.5, 0, 0.5, 1], [-2, -1, 0, 1, 2], (v) => (v ? `${v}T` : "0"));
-  for (const t of trazas) curva(g, e, t, (i) => tiempo[i], rgb, 0.15, 1);
+  g.globalCompositeOperation = "lighter";
+  for (const t of trazas) curva(g, e, t, (i) => tiempo[i], rgb, 0.18, 1);
   g.restore();
 }
 
