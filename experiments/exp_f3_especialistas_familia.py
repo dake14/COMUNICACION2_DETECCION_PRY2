@@ -26,6 +26,7 @@ from src.cascada.cadena import recuperar
 from src.cascada.pipeline import cargar_paquete
 from src.familias.detalle import vistas_constelacion
 from src.familias.especialistas import Especialista, entrenar, log_probabilidades
+from src.cluster import activar
 
 # ─────────────────────────────  Config  ──────────────────────────────
 SALIDA = Path("results/familias/especialistas_familia")
@@ -166,6 +167,7 @@ def medir():
 
 # ─────────────────────────────  Entry  ───────────────────────────────
 def main():
+    activar()
     p = argparse.ArgumentParser()
     p.add_argument("--etapa", choices=("simbolos", "entrenar", "medir", "todo"), default="todo")
     p.add_argument("--trabajos", type=int, default=12)

@@ -26,6 +26,7 @@ import numpy as np
 from experiments import exp_f2_integracion as f2
 from src.banco.canales_extra import CANALES_CON_ECOS
 from src.cascada.decisor import DESCONOCIDA
+from src.cluster import activar
 
 # ─────────────────────────────  Config  ──────────────────────────────
 SALIDA = Path("results/familias_isi")
@@ -89,6 +90,7 @@ def comparar():
 
 # ─────────────────────────────  Entry  ───────────────────────────────
 def main():
+    activar()
     p = argparse.ArgumentParser()
     p.add_argument("accion", choices=("curva", "comparar"))
     p.add_argument("--etiqueta", default="actual")

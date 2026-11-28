@@ -17,6 +17,7 @@ from src.banco.modulaciones import DESCONOCIDA, catalogo_digital, modulaciones_d
 from src.familias.enrutador import Enrutador, Fusion
 from src.familias.especialistas import entrenar, log_probabilidades
 from src.familias.vistas import VISTAS, vistas
+from src.cluster import activar
 
 # ─────────────────────────────  Config  ──────────────────────────────
 ENTRENO = Path("data/banco/digitales_entreno")
@@ -184,6 +185,7 @@ def final(disp, pasos):
 
 # ──────────────────────────────  Entry  ──────────────────────────────
 def main():
+    activar()
     p = argparse.ArgumentParser()
     p.add_argument("--etapa", choices=("extraer", "pliegues", "final", "todo"), default="todo")
     p.add_argument("--pasos", type=int, default=4000)

@@ -30,3 +30,5 @@ tmp/
 *.joblib
 *.npz
 *.c64
+results/familias_graduada/
+results/cluster/

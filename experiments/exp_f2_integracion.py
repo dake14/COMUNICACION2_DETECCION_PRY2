@@ -33,6 +33,7 @@ from src.familias.conforme import ConjuntoConforme
 from src.familias.integracion import fusionar
 from src.familias.tasa import estimar_tasa
 from src.familias.tonos import analizar_fsk
+from src.cluster import activar
 
 # ─────────────────────────────  Config  ──────────────────────────────
 BANCOS = {"entreno": Path("data/banco/digitales_entreno"), "evaluacion": Path("data/banco/digitales")}
@@ -360,6 +361,7 @@ def evaluar(trabajos=12):
 
 # ─────────────────────────────  Entry  ───────────────────────────────
 def main():
+    activar()
     p = argparse.ArgumentParser()
     p.add_argument("--etapa", choices=("huellas", "inscribir", "evaluar", "todo"), default="todo")
     p.add_argument("--trabajos", type=int, default=12)

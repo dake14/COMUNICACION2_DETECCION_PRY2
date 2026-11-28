@@ -26,6 +26,7 @@ from src.banco.modulaciones import catalogo_digital
 from src.cascada import geometria as g
 from src.cascada.decisor import DESCONOCIDA
 from src.familias.ajuste import Consistencia, medir
+from src.cluster import activar
 
 # ─────────────────────────────  Config  ──────────────────────────────
 SALIDA = Path("results/familias/desconocidas")
@@ -143,6 +144,7 @@ def seleccionar(trabajos=12):
 
 # ─────────────────────────────  Entry  ───────────────────────────────
 def main():
+    activar()
     p = argparse.ArgumentParser()
     p.add_argument("--etapa", choices=("medir", "seleccionar", "todo"), default="todo")
     p.add_argument("--trabajos", type=int, default=12)

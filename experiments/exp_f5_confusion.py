@@ -26,6 +26,7 @@ from experiments import exp_f2_integracion as f2
 from src.banco.modulaciones import catalogo_digital, desconocidas_prueba_digital
 from src.cascada.decisor import DESCONOCIDA, INDETERMINADA
 from src.cascada.pipeline import analizar_cascada, cargar_paquete
+from src.cluster import activar
 
 # ─────────────────────────────  Config  ──────────────────────────────
 SALIDA = Path("results/familias/confusion")
@@ -146,6 +147,7 @@ def construir(trabajos=12):
 
 # ─────────────────────────────  Entry  ───────────────────────────────
 def main():
+    activar()
     p = argparse.ArgumentParser()
     p.add_argument("--trabajos", type=int, default=12)
     construir(p.parse_args().trabajos)

@@ -430,7 +430,47 @@ evaluación de `digitales`.
   acertarlas; en sus 6 clases la robusta da 41,9 %. Su alta tasa de «desconocidas» viene de dudar de todo: dejan sin
   decidir casi la mitad de las conocidas.
 
+## Regulador de ISI y entreno graduado (2026-11-28)
+
+El diagnóstico de la matriz de confusión mostró que el multitrayecto explica casi toda la pérdida (95,6 % en canal
+ideal, 84,2 % sin multitrayecto, 47,3 % con él). Midiendo la relación señal / ISI de cada canal (QPSK con RRC, sin
+ruido, ganancia por bloque y el mejor retardo del trayecto principal), los ecos sorteados dejan una mediana de 0-4 dB en
+casi todos los canales con multitrayecto: el eco llega casi tan fuerte como el trayecto directo.
+
+**Regulador** (`src/banco/isi.py`, U17 por agy neon): `isi_db` fija la potencia del rayo más fuerte frente a la suma de
+los ecos, en dB, en los 14 canales de `CANALES_CON_ECOS`; los ecos conservan sus proporciones y la energía total.
+`armar_banco --isi-aleatorio f,a,b` le da a una fracción f de esos archivos un nivel U(a, b) y `--isi-niveles` asigna
+niveles fijos en ciclo. El nivel sale de un generador aparte: sin regulador el banco es idéntico bit a bit al anterior
+(96/96 archivos, también con GNU Radio). En `gr_multitrayecto` y `gr_dinamico` la medida queda en ~3 dB aun sin ecos:
+es la deriva de reloj que les mete GNU Radio, no ISI.
+
+**Experimento** (`exp_f6_isi`): entreno graduado = `digitales_entreno` con la mitad de sus archivos con ecos a
+U(0, 30) dB y el resto idéntico (comparación pareada). Se reentrenaron el enrutador, el especialista QAM/APSK, la
+inscripción del decisor, la calibración y los umbrales del ajuste; el recuperador y la CNN de la cascada no. Curva:
+`data/banco/digitales_isi`, 9 072 archivos, 14 canales con ecos × 6 niveles × 18 clases, SNR 10-30 dB.
+
+| Exactitud de conocidas (con umbral) | Entreno natural | Entreno graduado |
+|---|---|---|
+| Evaluación, SNR ≥ 10, todas | 70,4 % | 70,4 % |
+| · canales con ecos / sin ecos | 52,2 % / 84,5 % | 51,3 % / 85,2 % |
+| Desconocidas detectadas | 38,4 % | 38,5 % |
+| Curva, ecos a 0 / 5 / 10 dB | 51,2 / 63,3 / 75,5 % | 51,1 / 63,5 / 75,7 % |
+| Curva, ecos a 15 / 20 / 30 dB | 83,4 / 87,9 / 89,5 % | 85,9 / 88,2 / 88,9 % |
+
+Entrenar con ISI graduada **no cambia nada medible** (±1 punto; el +2,5 a 15 dB es la única diferencia). La curva
+explica por qué: con ecos a 30 dB todos los canales con multitrayecto llegan a ~89 %, lo mismo que los canales sin ecos,
+aunque el entreno natural casi no tenía ecos suaves. El clasificador ya generaliza a ISI leve; con ISI fuerte la
+información que recibe está destruida, porque los símbolos vienen del recuperador, que no ecualiza. Lo que puede mover
+la aguja es un ecualizador ciego en la recuperación (o reentrenar recuperador y CNN con ISI graduada), no más variedad
+en el entreno de las etapas de familias. Los modelos activos siguen siendo los naturales; los graduados quedan en
+`results/familias_graduada` (sin subir) y el banco en `data/banco/digitales_entreno_graduado`.
+
+**Clúster de dos PC** (`src/cluster.py`, `scripts/cluster.sh`): con `COM2_DASK=tcp://<ip>:8786` todo `joblib.Parallel`
+de los experimentos reparte sus archivos entre esta PC y DAKE-PC por Dask. Las dos dan las mismas probabilidades del
+enrutador (|ΔP| ≤ 6·10⁻⁷) y huellas de la cascada iguales hasta 10⁻³ (CPU Intel frente a AMD). Hay que sincronizar los
+modelos de `results/` (no todos están en git) y reiniciar los trabajadores antes de cada corrida; el script lo hace.
+
 ## Falta
 - 128QAM frente a 256QAM: haría falta más SNR o más símbolos; la prueba no puede inventar la separación.
 - GMSK frente a MSK: U8 no separa BT 0,3.
-- El multitrayecto sigue débil, como en la cascada.
+- El multitrayecto sigue débil, como en la cascada: entrenar con ISI graduada no lo arregla (ver arriba); falta un ecualizador ciego en la recuperación.
