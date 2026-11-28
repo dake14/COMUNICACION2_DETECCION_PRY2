@@ -86,3 +86,29 @@ def redondear(valores, decimales=3):
 
 def puntos_xy(z):
     return {"x": redondear(z.real), "y": redondear(z.imag)}
+
+
+def _decimar(valores, maximo):
+    paso = max(1, int(np.ceil(len(valores) / maximo)))
+    return valores[::paso], paso
+
+
+def espectro_db(x, largo=1024):
+    largo = min(largo, 1 << int(np.log2(len(x))))
+    bloques = np.lib.stride_tricks.sliding_window_view(x, largo)[::largo // 2][:256]
+    psd = np.mean(np.abs(np.fft.fft(bloques * np.hanning(largo), axis=1)) ** 2, axis=0)
+    psd = np.fft.fftshift(psd)
+    db = 10 * np.log10(psd / max(psd.max(), 1e-30) + 1e-12)
+    return {"f": redondear(np.fft.fftshift(np.fft.fftfreq(largo)), 4), "db": redondear(np.maximum(db, -80), 2)}
+
+
+def vistas_senal(x, muestras=600, maximo=1500):
+    z = unitaria(x - x.mean())
+    tramo = z[:muestras]
+    envolvente, paso = _decimar(np.abs(z), maximo)
+    frecuencia = np.angle(z[1:] * np.conj(z[:-1])) / (2 * np.pi)
+    frecuencia, _ = _decimar(frecuencia, maximo)
+    return {"tiempo": {"i": redondear(tramo.real), "q": redondear(tramo.imag)},
+            "espectro": espectro_db(z),
+            "envolvente": {"paso": paso, "n": len(z), "v": redondear(envolvente)},
+            "frecuencia": {"paso": paso, "v": redondear(frecuencia, 4)}}

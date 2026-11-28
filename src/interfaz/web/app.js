@@ -97,6 +97,64 @@ function dibujarOjo(id, trazas, tiempo, rgb) {
   g.restore();
 }
 
+function dibujarCurvas(id, series, { xMin, xMax, yMin, yMax, xs, marcasX, marcasY, formatoX = String }) {
+  const contexto = lienzo($(id));
+  const { g } = contexto;
+  const e = escalas(contexto, xMin, xMax, yMin, yMax, { izq: 34, der: 10, arr: 8, aba: 20 });
+  for (const v of marcasY) {
+    linea(g, e.area.izq, e.y(v), e.area.der, e.y(v), v === 0 ? COLOR.eje : COLOR.rejilla);
+    textoEje(g, String(v), e.area.izq - 6, e.y(v), "right");
+  }
+  for (const v of marcasX) {
+    linea(g, e.x(v), e.area.arr, e.x(v), e.area.aba, COLOR.rejilla);
+    textoEje(g, formatoX(v), e.x(v), e.area.aba + 11);
+  }
+  g.save();
+  g.beginPath();
+  g.rect(e.area.izq, e.area.arr, e.area.der - e.area.izq, e.area.aba - e.area.arr);
+  g.clip();
+  g.lineWidth = 1.5;
+  for (const { v, rgb } of series) {
+    g.strokeStyle = `rgba(${rgb},0.9)`;
+    g.beginPath();
+    v.forEach((y, i) => (i ? g.lineTo(e.x(xs(i)), e.y(y)) : g.moveTo(e.x(xs(i)), e.y(y))));
+    g.stroke();
+  }
+  g.restore();
+}
+
+function marcas(maximo, n = 4) {
+  const paso = Math.pow(10, Math.floor(Math.log10(maximo / n)));
+  const bueno = [1, 2, 5, 10].map((m) => m * paso).find((p) => maximo / p <= n + 1);
+  return Array.from({ length: Math.floor(maximo / bueno) + 1 }, (_, k) => k * bueno);
+}
+
+function dibujarSenal() {
+  const s = ESTADO.datos?.senal;
+  if (!s) return;
+  const n = s.tiempo.i.length;
+  dibujarCurvas("c-tiempo", [{ v: s.tiempo.i, rgb: COLOR.azul }, { v: s.tiempo.q, rgb: COLOR.naranja }],
+    { xMin: 0, xMax: n - 1, yMin: -2.5, yMax: 2.5, xs: (i) => i, marcasX: marcas(n), marcasY: [-2, -1, 0, 1, 2] });
+  const f = s.espectro.f;
+  dibujarCurvas("c-espectro", [{ v: s.espectro.db, rgb: COLOR.azul }],
+    { xMin: -0.5, xMax: 0.5, yMin: -80, yMax: 3, xs: (i) => f[i], marcasX: [-0.5, -0.25, 0, 0.25, 0.5],
+      marcasY: [-80, -60, -40, -20, 0] });
+  const largo = s.envolvente.n;
+  const tope = Math.max(2.5, Math.ceil(Math.max(...s.envolvente.v) * 2) / 2);
+  dibujarCurvas("c-envolvente", [{ v: s.envolvente.v, rgb: COLOR.azul }],
+    { xMin: 0, xMax: largo, yMin: 0, yMax: tope, xs: (i) => i * s.envolvente.paso, marcasX: marcas(largo),
+      marcasY: [0, 1, 2], formatoX: compacto });
+  dibujarCurvas("c-frecuencia", [{ v: s.frecuencia.v, rgb: COLOR.naranja }],
+    { xMin: 0, xMax: largo, yMin: -0.5, yMax: 0.5, xs: (i) => i * s.frecuencia.paso, marcasX: marcas(largo),
+      marcasY: [-0.5, -0.25, 0, 0.25, 0.5], formatoX: compacto });
+  $("p-senal").textContent = `Primeras ${n} muestras en el tiempo; espectro con Welch (ventana de ${f.length}); ` +
+    `envolvente y frecuencia sobre ${largo.toLocaleString("es")} muestras, con potencia unitaria.`;
+}
+
+function compacto(v) {
+  return v >= 1000 ? `${(v / 1000).toLocaleString("es")}k` : String(v);
+}
+
 function rampa(v) {
   const t = v / 255;
   return [26 + t * 174, 26 + t * 200, 25 + t * 226];
@@ -378,6 +436,7 @@ function pintarDecision(d) {
 function dibujarTodo() {
   const d = ESTADO.datos;
   if (!d) return;
+  dibujarSenal();
   dibujarConstelacion();
   const ojo = d.ojo || { t: [], i: [], q: [] };
   dibujarOjo("c-ojo-i", ojo.i, ojo.t, COLOR.azul);

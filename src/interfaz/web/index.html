@@ -88,6 +88,29 @@
         </section>
 
         <div class="rejilla">
+          <section class="tarjeta panel-senal">
+            <h2>Señal y espectro</h2>
+            <div class="senales">
+              <figure>
+                <figcaption><i class="muestra serie-i"></i>I <i class="muestra serie-q"></i>Q en el tiempo</figcaption>
+                <canvas id="c-tiempo" role="img" aria-label="Componentes I y Q en el tiempo"></canvas>
+              </figure>
+              <figure>
+                <figcaption>Espectro de potencia (dB)</figcaption>
+                <canvas id="c-espectro" role="img" aria-label="Espectro de potencia"></canvas>
+              </figure>
+              <figure>
+                <figcaption>Envolvente |x|</figcaption>
+                <canvas id="c-envolvente" role="img" aria-label="Envolvente"></canvas>
+              </figure>
+              <figure>
+                <figcaption>Frecuencia instantánea (ciclos por muestra)</figcaption>
+                <canvas id="c-frecuencia" role="img" aria-label="Frecuencia instantánea"></canvas>
+              </figure>
+            </div>
+            <p id="p-senal" class="pie"></p>
+          </section>
+
           <section class="tarjeta panel-constelacion">
             <div class="cabecera">
               <h2>Constelación</h2>

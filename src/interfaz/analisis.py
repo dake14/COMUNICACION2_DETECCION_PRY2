@@ -8,7 +8,7 @@ from src.cascada.descriptor import imagen_densidad
 from src.cascada.detector import detectar_ciego, snr_ciega_db
 from src.cascada.pipeline import MIN_MUESTRAS, calidad_de, huella_de_simbolos
 from src.interfaz.integrado import salida_integrada
-from src.interfaz.graficas import alinear, muestra_uniforme, puntos_xy, redondear, trazas_ojo, unitaria
+from src.interfaz.graficas import alinear, muestra_uniforme, puntos_xy, redondear, trazas_ojo, unitaria, vistas_senal
 from src.interfaz.recuperacion import recuperar_detalle
 
 # ─────────────────────────────  Config  ──────────────────────────────
@@ -65,7 +65,8 @@ def analizar_senal(iq, paquete, sps=None, inicio=0):
     x = _ventana(iq, inicio)
     deteccion, snr = detectar_ciego(x), snr_ciega_db(x)
     entrada = puntos_xy(muestra_uniforme(unitaria(x - x.mean()), PUNTOS_ENTRADA))
-    base = {"muestras_totales": int(np.size(iq)), "muestras_analizadas": len(x), "inicio": inicio, "entrada": entrada}
+    base = {"muestras_totales": int(np.size(iq)), "muestras_analizadas": len(x), "inicio": inicio, "entrada": entrada,
+            "senal": vistas_senal(x)}
     r = recuperar_detalle(x, paquete["cadena"], paquete.get("recuperador"), sps)
     if "enrutador_modelo" in paquete:
         salida, huella = salida_integrada(x, r, snr, paquete)
