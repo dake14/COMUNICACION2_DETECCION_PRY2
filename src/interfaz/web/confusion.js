@@ -55,7 +55,7 @@
 //     suma de la fila.
 //   - Celda con cuenta c y total de fila t (t > 0): f = c / t. Texto: si c === 0, ""; si no, con valores "fila"
 //     Math.round(100 * f) (sin "%"; "<1" si redondea a 0), con "cuenta" String(c). Fondo: c === 0 -> sin estilo; si no
-//     style.background = `rgba(57, 135, 229, ${(0.12 + 0.88 * f).toFixed(3)})` y, si f >= 0.5, style.color =
+//     style.background = `rgba(239, 35, 60, ${(0.12 + 0.88 * f).toFixed(3)})` y, si f >= 0.5, style.color =
 //     "#ffffff". classList "correcta" si esCorrecta(...). title = `Real: ${nombre(fila)} → Respuesta:
 //     ${nombre(columna)} · ${c} de ${t} (${(100 * f).toFixed(1)} %)`.
 //   - nombre(x): {DESCONOCIDA: "Desconocida", INDETERMINADA: "Sin decidir", amplitud: "Amplitud", fase: "Fase",
@@ -369,7 +369,7 @@
             estado.valores === "fila"
               ? (Math.round(100 * f) === 0 ? "<1" : String(Math.round(100 * f)))
               : String(c);
-          td.style.background = `rgba(57, 135, 229, ${(0.12 + 0.88 * f).toFixed(3)})`;
+          td.style.background = `rgba(239, 35, 60, ${(0.12 + 0.88 * f).toFixed(3)})`;
           if (f >= 0.5) {
             td.style.color = "#ffffff";
           }

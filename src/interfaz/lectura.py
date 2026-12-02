@@ -78,4 +78,4 @@ def leer_senal(datos, nombre, formato="auto"):
         return _con_estructura(datos, extension)
     if extension in POR_EXTENSION:
         return _binario(datos, POR_EXTENSION[extension])
-    raise ValueError(f"No reconozco la extensión «{extension}». Elige el formato manualmente.")
+    raise ValueError(f"No reconozco la extensión «{extension}». Usa .c64, .cfile, .bin, .cs16, .cu8, .npy, .npz, .csv o .wav.")

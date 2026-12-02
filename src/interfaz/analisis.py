@@ -60,13 +60,15 @@ def _etapas(r, snr, deteccion, milisegundos):
             "nitidez": round(float(r["nitidez"]), 2), "tiempo_ms": round(milisegundos)}
 
 
-def analizar_senal(iq, paquete, sps=None, inicio=0):
+def analizar_senal(iq, paquete, sps=None, inicio=0, avance=None, con_deteccion=True):
     comienzo = time.perf_counter()
     x = _ventana(iq, inicio)
-    deteccion, snr = detectar_ciego(x), snr_ciega_db(x)
     entrada = puntos_xy(muestra_uniforme(unitaria(x - x.mean()), PUNTOS_ENTRADA))
     base = {"muestras_totales": int(np.size(iq)), "muestras_analizadas": len(x), "inicio": inicio, "entrada": entrada,
             "senal": vistas_senal(x)}
+    if avance:
+        avance(base)
+    deteccion, snr = detectar_ciego(x) if con_deteccion else None, snr_ciega_db(x)
     r = recuperar_detalle(x, paquete["cadena"], paquete.get("recuperador"), sps)
     if "enrutador_modelo" in paquete:
         salida, huella = salida_integrada(x, r, snr, paquete)

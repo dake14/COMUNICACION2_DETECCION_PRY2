@@ -2,7 +2,7 @@
 
 CONTRATO (unidad U14, cerrado):
 
-Dependencias permitidas (lista cerrada): numpy, scipy.spatial.cKDTree, scipy.cluster.vq.kmeans2, warnings.
+Dependencias permitidas (lista cerrada): numpy, scipy.cluster.vq.kmeans2, warnings.
 
 Constantes: ``N_MAX = 2048``, ``MIN_SIMBOLOS = 256``, ``K_LIBRE = 64``, ``GIROS = 48``.
 
@@ -18,8 +18,10 @@ Constantes: ``N_MAX = 2048``, ``MIN_SIMBOLOS = 256``, ``K_LIBRE = 64``, ``GIROS 
     ``simplefilter("ignore")``).
   - Devolver ``mean(sum((z - centros[etiquetas])**2, axis=1)) / mean(|s|^2)`` como ``float``.
 - ``ajuste_plantilla(s, puntos) -> tuple[float, float]``: ``(error, ocupacion)``.
-  - ``p = asarray(puntos, complex128)``; ``p = p / sqrt(mean(|p|^2))``. Árbol: ``cKDTree(np.c_[p.real, p.imag])``.
-  - Para cada ángulo ``theta`` de ``np.linspace(0, 2*pi, GIROS, endpoint=False)`` (en ese orden):
+  - ``p = asarray(puntos, complex128)``; ``p = p / sqrt(mean(|p|^2))``. El más cercano es el de mayor
+    ``Re(z conj(p)) - |p|^2 / 2`` (un solo producto matricial).
+  - Para cada ángulo ``theta`` de ``np.linspace(0, 2*pi, GIROS, endpoint=False)`` (en ese orden; si la plantilla es igual a
+    sí misma girada ``2*pi/k``, bastan los primeros ``GIROS // k``: los demás repiten el mismo ajuste):
     - ``z = s * exp(1j*theta)``.
     - Tres veces: ``i`` = índice del punto más cercano a cada ``z``; ``d = p[i]``; ``energia = vdot(d, d).real``; si
       ``energia <= 1e-9`` salir del bucle; ``a = vdot(d, z) / energia``; si ``|a| < 1e-3`` salir del bucle;
@@ -72,7 +74,6 @@ import warnings
 
 import numpy as np
 from scipy.cluster.vq import kmeans2
-from scipy.spatial import cKDTree
 
 N_MAX = 2048
 MIN_SIMBOLOS = 256
@@ -107,17 +108,28 @@ def error_libre(s):
     return float(np.mean(np.sum((z - centros[etiquetas]) ** 2, axis=1)) / np.mean(np.abs(s) ** 2))
 
 
+def simetria(p):
+    for k in (48, 24, 16, 12, 8, 6, 4, 3, 2):
+        if np.abs(p[:, None] * np.exp(2j * np.pi / k) - p).min(axis=1).max() < 1e-9:
+            return k
+    return 1
+
+
+def cercano(z, rectas):
+    return (np.c_[z.real, z.imag, np.ones(len(z))] @ rectas).argmax(axis=1)
+
+
 def ajuste_plantilla(s, puntos):
     p = np.asarray(puntos, dtype=np.complex128)
     p = p / np.sqrt(np.mean(np.abs(p) ** 2))
-    arbol = cKDTree(np.c_[p.real, p.imag])
+    rectas = np.stack([p.real, p.imag, -0.5 * np.abs(p) ** 2])
 
     mejor_error = np.inf
     mejores_cuentas = None
-    for theta in np.linspace(0.0, 2.0 * np.pi, GIROS, endpoint=False):
+    for theta in np.linspace(0.0, 2.0 * np.pi, GIROS, endpoint=False)[:GIROS // simetria(p)]:
         z = s * np.exp(1j * theta)
         for _ in range(3):
-            _, i = arbol.query(np.c_[z.real, z.imag])
+            i = cercano(z, rectas)
             d = p[i]
             energia = np.vdot(d, d).real
             if energia <= 1e-9:
@@ -126,7 +138,7 @@ def ajuste_plantilla(s, puntos):
             if abs(a) < 1e-3:
                 break
             z = z / a
-        _, i = arbol.query(np.c_[z.real, z.imag])
+        i = cercano(z, rectas)
         error = float(np.mean(np.abs(z - p[i]) ** 2) / np.mean(np.abs(z) ** 2))
         if error < mejor_error:
             mejor_error = error

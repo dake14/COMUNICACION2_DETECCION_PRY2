@@ -222,3 +222,16 @@ def test_analiza_un_archivo_subido(servidor):
     estado, datos = pedir(servidor, "POST", "/api/analizar?nombre=a.c64&motor=red", senal().tobytes())
     d = json.loads(datos)
     assert estado == 200 and d["nombre"] == "a.c64" and d["etapas"]["sps"] == pytest.approx(8.0)
+
+
+@pytest.mark.skipif(not HAY_MODELO, reason="modelos locales no disponibles")
+def test_la_subida_por_partes_manda_primero_la_senal(servidor):
+    estado, datos = pedir(servidor, "POST", "/api/analizar?nombre=a.c64&motor=red&partes=1", senal().tobytes())
+    previa, final = map(json.loads, datos.splitlines())
+    assert estado == 200 and previa["nombre"] == "a.c64" and "espectro" in previa["senal"] and "decision" not in previa
+    assert final["decision"]["modulacion"] and final["constelacion"] and "senal" not in final
+
+
+def test_la_subida_por_partes_rechaza_con_un_error_normal(servidor):
+    estado, datos = pedir(servidor, "POST", "/api/analizar?nombre=a.xyz&partes=1", b"1234")
+    assert estado == 400 and "extensión" in json.loads(datos)["error"]

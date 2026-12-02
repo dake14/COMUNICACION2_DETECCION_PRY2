@@ -211,3 +211,9 @@ def test_la_consistencia_usa_umbrales_de_cada_clase():
         Consistencia(0.6)
     with pytest.raises(ValueError):
         Consistencia().ajustar(a, ["A"])
+
+
+def test_el_ajuste_aprovecha_la_simetria_de_cada_plantilla():
+    from src.cascada import geometria as g
+    from src.familias.ajuste import simetria
+    assert [simetria(np.asarray(p, complex)) for p in (g.qam(16), g.psk(8), g.psk(12), [0, 1], [-1, 1])] == [4, 8, 12, 1, 2]

@@ -1,12 +1,14 @@
 # ─────────────────────────────  Imports  ─────────────────────────────
 import argparse
 import json
-import threading
 import traceback
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+
+import numpy as np
 
 from src.interfaz.analisis import LIMITE_MUESTRAS, analizar_senal
 from src.interfaz.lectura import FORMATOS, leer_senal
@@ -20,6 +22,9 @@ WEB = Path(__file__).with_name("web")
 ESTATICOS = {"/": ("index.html", "text/html; charset=utf-8"),
              "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
              "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+             "/anton.woff2": ("anton.woff2", "font/woff2"),
+             "/inter.woff2": ("inter.woff2", "font/woff2"),
+             "/confusion.css": ("confusion.css", "text/css; charset=utf-8"),
              "/confusion": ("confusion.html", "text/html; charset=utf-8"),
              "/confusion.js": ("confusion.js", "text/javascript; charset=utf-8")}
 CONFUSION = Path(__file__).resolve().parents[2] / "results" / "familias" / "confusion" / "confusion.json"
@@ -67,6 +72,10 @@ class Manejador(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(cuerpo)
 
+    def _linea(self, datos):
+        self.wfile.write(json.dumps(datos, ensure_ascii=False, allow_nan=False).encode("utf-8") + b"\n")
+        self.wfile.flush()
+
     def _json(self, codigo, datos):
         self._responder(codigo, json.dumps(datos, ensure_ascii=False, allow_nan=False).encode("utf-8"),
                         "application/json; charset=utf-8")
@@ -85,9 +94,35 @@ class Manejador(BaseHTTPRequestHandler):
     def _analizar(self, iq, consulta, extra):
         motor, sps, inicio = _opciones_analisis(consulta)
         paquete = self.server.modelos.obtener(motor)
-        with self.server.cerrojo:
-            resultado = analizar_senal(iq, paquete, sps, inicio)
+        resultado = self.server.analista.submit(analizar_senal, iq, paquete, sps, inicio).result()
         self._json(200, {**resultado, **extra, "motor": motor})
+
+    def _analizar_por_partes(self, iq, consulta, extra):
+        """Manda primero lo que sale en milisegundos (señal y espectro) y después la clasificación."""
+        motor, sps, inicio = _opciones_analisis(consulta)
+        previa = {}
+
+        def avance(base):
+            previa.update(base)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self._linea({**base, **extra})
+
+        try:
+            paquete = self.server.modelos.obtener(motor)
+            resultado = self.server.analista.submit(analizar_senal, iq, paquete, sps, inicio, avance,
+                                                    con_deteccion=False).result()
+            self._linea({k: v for k, v in resultado.items() if k not in previa and k != "cnn"})
+        except ConnectionError:
+            self.close_connection = True
+        except Exception:
+            if not previa:
+                raise
+            traceback.print_exc()
+            self._linea({"error": "Ocurrió un error interno al analizar la señal."})
 
     def _estado(self):
         self._json(200, {"motores": self.server.modelos.listado(), "motor_defecto": MOTOR_DEFECTO,
@@ -109,7 +144,8 @@ class Manejador(BaseHTTPRequestHandler):
         datos = self.rfile.read(largo)
         nombre = _uno(consulta, "nombre", "senal")
         iq = leer_senal(datos, nombre, _uno(consulta, "formato", "auto"))
-        self._analizar(iq, consulta, {"nombre": nombre})
+        analizar = self._analizar_por_partes if _uno(consulta, "partes") else self._analizar
+        analizar(iq, consulta, {"nombre": nombre})
 
     def _confusion(self):
         if not CONFUSION.exists():
@@ -146,8 +182,21 @@ def crear_servidor(puerto=PUERTO, modelos=None, banco=None):
     servidor = Servidor((ANFITRION, puerto), Manejador)
     servidor.modelos = modelos or Modelos()
     servidor.banco = banco or Banco()
-    servidor.cerrojo = threading.Lock()
+    # Un solo hilo fijo: si cada petición analizara en el suyo, PyTorch recrearía sus hilos de cálculo cada vez.
+    servidor.analista = ThreadPoolExecutor(1, thread_name_prefix="analista")
     return servidor
+
+
+def precalentar(servidor):
+    """Carga los modelos y hace un análisis de prueba, para que el primer archivo no pague la espera."""
+    rng = np.random.default_rng(0)
+    simbolos = np.repeat(rng.choice([1 + 1j, 1 - 1j, -1 + 1j, -1 - 1j], 1024), 8)
+    ruido = rng.normal(size=(2, len(simbolos))) * 0.1
+    try:
+        paquete = servidor.modelos.obtener(MOTOR_DEFECTO)
+        analizar_senal(simbolos + ruido[0] + 1j * ruido[1], paquete, con_deteccion=False)
+    except Exception:
+        traceback.print_exc()
 
 
 # ──────────────────────────────  Entry  ──────────────────────────────
@@ -164,6 +213,7 @@ def main():
         if not a.sin_navegador:
             webbrowser.open(direccion)
         return
+    servidor.analista.submit(precalentar, servidor)
     print("Interfaz lista en", direccion, flush=True)
     if not a.sin_navegador:
         webbrowser.open(direccion)
@@ -173,3 +223,4 @@ def main():
         pass
     finally:
         servidor.server_close()
+        servidor.analista.shutdown(wait=False, cancel_futures=True)
