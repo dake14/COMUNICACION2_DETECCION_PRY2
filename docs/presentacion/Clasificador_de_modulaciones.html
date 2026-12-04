@@ -25,6 +25,10 @@ h2 { font-size: 84px; left: 110px; line-height: 1.2; top: 64px; white-space: now
 .sub { color: var(--tenue); font-size: 30px; left: 112px; line-height: 1.4; top: 176px; }
 .linea { display: block; overflow: hidden; }
 .linea > span { display: block; }
+h2.linea { margin-top: -18px; padding-top: 18px; }
+.canal { align-items: center; border-top: 2px solid var(--borde); display: grid; gap: 40px; grid-template-columns: 730px 1fr; left: 290px; line-height: 1.3; width: 1518px; }
+.canal b { font-size: 28px; }
+.canal span { color: var(--tenue); font-size: 25px; }
 .rojo { color: var(--rojo); }
 .tenue { color: var(--tenue); }
 .num { font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
@@ -161,6 +165,24 @@ const esquinas = (i, j) => (i === 0 || i === 5) && (j === 0 || j === 5);
 const IDEALES = { OOK: recta([-.9, .9]).map(([x], i) => [i ? .9 : 0, 0]), "4ASK": recta([0, .4, .8, 1.2].map((v) => v - .1)), "4PAM": recta([-1.05, -.35, .35, 1.05]), BPSK: recta([-1, 1]), QPSK: anillo(4, 1, Math.PI / 4), "8PSK": anillo(8, 1),
   "16QAM": malla(4), "32QAM": malla(6, esquinas), "64QAM": malla(8), "256QAM": malla(16), "16APSK": [...anillo(4, .4, Math.PI / 4), ...anillo(12, 1.05, Math.PI / 12)], "32APSK": [...anillo(4, .28, Math.PI / 4), ...anillo(12, .68, Math.PI / 12), ...anillo(16, 1.1)] };
 
+// ───────────── Canales ─────────────
+const CANALES = [{"titulo": "14 canales tienen ecos", "sub": "Nombre de cada canal y de dónde sale su modelo", "notas": "Los perfiles LTE son los únicos copiados con sus valores exactos de retardo y potencia: salen de la norma 3GPP TS 36.104, anexo B.2. El artículo RML22 (Sathyanarayanan y otros, IEEE Transactions on Wireless Communications, 2023) también entrena con ETU. En los demás se usa el modelo de la referencia, pero los rangos de los parámetros los elegimos nosotros. Rayleigh y Rician suman 16 ondas con ángulos y fases al azar. Los bloques de GNU Radio dinámico y selectivo son los que describe el artículo de O'Shea y West. Los cinco propios sortean retardos y amplitudes.", "filas": [[3, "LTE peatonal (EPA), vehicular (EVA) y urbano (ETU)", "3GPP TS 36.104, anexo B.2"], [1, "Ionosférico HF de Watterson", "Watterson, Juroshek y Bensema, IEEE Trans. Commun. Technol., 1970"], [2, "Rayleigh y Rician con varios trayectos", "Clarke, Bell System Technical Journal, 1968"], [3, "GNU Radio: multitrayecto, selectivo y dinámico", "Bloques gr-channels; O’Shea y West, GNU Radio Conference, 2016"], [5, "Ecos cortos, medios y largos, dos rayos y canal del proyecto", "Diseño propio, sin artículo de origen"]]}, {"titulo": "18 canales no tienen ecos", "sub": "Desvanecimiento, fallas del equipo e interferencia", "notas": "De las referencias se toma el modelo y los rangos los elegimos nosotros. La sombra usa la idea de Gudmundson, una atenuación lognormal que cambia despacio, pero con una curva interpolada en vez de su correlación exponencial. El amplificador usa la curva de amplitud de Rapp y un giro de fase con la forma de Saleh. El receptor barato junta ruido de fase, deriva de portadora, desbalance IQ y cuantización. El canal ideal solo agrega el ruido blanco que llevan todos. La idea de entrenar con muchos canales e imperfecciones viene de O'Shea, Roy y Clancy, Over-the-Air Deep Learning Based Radio Signal Classification, 2018.", "filas": [[1, "Rician plano lento", "Clarke, Bell System Technical Journal, 1968"], [1, "Nakagami-m", "Nakagami, The m-Distribution, 1960"], [1, "Sombra lognormal", "Basado en Gudmundson, Electronics Letters, 1991"], [1, "Amplificador no lineal", "Rapp, 1991 (amplitud) y Saleh, IEEE Trans. Commun., 1981 (fase)"], [1, "Imperfecciones de GNU Radio", "Bloque impairments de gr-channels"], [5, "Interferencia: tono o banda, adyacente, cocanal, barrido y pulsos", "Diseño propio, sin artículo de origen"], [6, "Ruido de fase, deriva de portadora, deriva de reloj, desbalance IQ, cuantización y receptor barato", "Diseño propio, sin artículo de origen"], [2, "Ideal y ruido impulsivo", "Diseño propio, sin artículo de origen"]]}];
+const laminaCanales = ({ titulo: t, sub, notas, filas }) => {
+  const y0 = 262, alto = Math.min(136, 736 / filas.length);
+  const marcas = filas.flatMap(([n], f) => Array.from({ length: n }, (_, j) => [128 + (j % 3) * 46, y0 + (f + .5) * alto + (n > 3 ? (j < 3 ? -19 : 19) : 0), filas[f][2].startsWith("Diseño")]));
+  return {
+    html: titulo(t, sub) + filas.map(([, n, d], f) => e(290, y0 + f * alto, `<b>${n}</b><span>${d}</span>`, { k: "canal", r: .25 + f * .09, s: `height:${alto}px;` })).join(""),
+    notas,
+    viva(o, tt) {
+      for (let i = 0; i < N; i++) {
+        const m = i % marcas.length, k = Math.floor(i / marcas.length);
+        if (k > 8) { pon(o, i, 160, 630, 0, 0, APAGADO); continue; }
+        const [x, y, propio] = marcas[m], ola = QUIETO ? 0 : Math.max(0, Math.sin(tt * 2 - m * .45)) * 2.5;
+        pon(o, i, x + (k % 3 - 1) * (9 + ola), y + (Math.floor(k / 3) - 1) * (9 + ola), 8, 8, propio ? GRIS : ROJO);
+      }
+    } };
+};
+
 // ───────────── Datos ─────────────
 const clases = [["4FSK", 93.9], ["4ASK", 87.9], ["4PAM", 87.6], ["2FSK", 84.1], ["MSK", 81.7], ["BPSK", 79.3], ["OOK", 78.7], ["GMSK", 78.7], ["π/4-DQPSK", 73.1], ["OQPSK", 70.8], ["32APSK", 69.2], ["QPSK", 67.5], ["8PSK", 66.4], ["16APSK", 62.7], ["16QAM", 59.5, "sale como 256QAM el 11,1 %"], ["32QAM", 47.5, "sale como 32APSK el 10,7 %"], ["256QAM", 42.5, "sale como 64QAM el 7,5 %"], ["64QAM", 26.2, "sale como 256QAM el 23,4 %"]]
   .map(([n, v, d], i) => ({ n, v, d, x: 300, y: 252 + i * 41, u: 11, cols: 1, paso: 29, color: n.endsWith("QAM") ? ROJO : GRIS }));
@@ -240,11 +262,11 @@ const L = [
     } },
   { // 5
     html: titulo("Se entrenó con 13 824 señales simuladas", "Todas las combinaciones, con cuatro señales de cada una. Para evaluar hay otras 5 760")
-      + [["6", "transmisores", "Dos con GNU Radio"], ["32", "canales", "Ecos, interferencia y fallas del receptor"], ["18", "modulaciones", "Cinco familias digitales"], ["4", "señales", "Con pulso, tasa y ruido al azar"]].map(([n, t, d], i) =>
+      + [["6", "transmisores", "Cuatro en Python y dos con GNU Radio"], ["32", "canales", "Ecos, interferencia y fallas del receptor"], ["18", "modulaciones", "Cinco familias digitales"], ["4", "señales", "Con pulso, tasa y ruido al azar"]].map(([n, t, d], i) =>
         e(112 + i * 440, 260, `<span class="num" style="font-size:170px">${cuenta(+n, 0)}</span>`, { r: .3 + i * .15, e: "crecer", s: "line-height:1;" })
         + e(112 + i * 440, 470, `<b style="font-size:34px">${t}</b><div class="tenue">${d}</div>`, { w: 350, r: .4 + i * .15 })
         + (i < 3 ? e(112 + i * 440 + 352, 335, "×", { k: "rojo", e: "aparecer", r: .6 + i * .15, s: "font-size:64px;font-weight:700;line-height:1;" }) : "")).join("")
-      + e(112, 940, "Cada fila es un transmisor y cada columna un canal; en blanco, los de GNU Radio", { r: 1, s: "font-size:28px;color:var(--tenue);" }),
+      + e(112, 940, "Filas, de arriba abajo: pulso del proyecto, convolución, filtro en frecuencia, filtro analógico, GNU Radio polifásico y GNU Radio FIR.<br>Cada columna es un canal", { r: 1, w: 1700, s: "font-size:25px;color:var(--tenue);" }),
     notas: "6 transmisores por 32 canales por 18 modulaciones por 4 señales da 13 824. Cada señal sortea muestreo, pulso, desvío de portadora, fase y SNR entre 0 y 30 dB. Las desconocidas de prueba son 128QAM, 12PSK, 8QAM estrella, 8FSK y dos constelaciones arbitrarias.",
     viva(o, t) {
       for (let i = 0; i < N; i++) {
@@ -254,7 +276,8 @@ const L = [
         pon(o, i, 128 + col * 53.5 + (k % 5) * 8.5, 648 + f * 46 + Math.floor(k / 5) * 13 - ola * 4, 6, 10, ola > .72 ? ROJO : f > 3 ? BLANCO : GRIS);
       }
     } },
-  { // 6
+  ...CANALES.map(laminaCanales),
+  { // 8
     html: titulo("Dos caminos miran la misma señal", "La constelación separa QAM y APSK; la señal directa separa las de frecuencia")
       + [[110, 470, 260, 170, "Normalizador", "Estima tasa y portadora"], [480, 300, 310, 170, "Recuperador", "Reconstruye los símbolos"], [890, 300, 310, 170, "Constelación", "Huella CNN y detalle QAM/APSK"], [480, 640, 310, 170, "4 especialistas", "Espectro, potencias, envolvente y frecuencia"], [890, 640, 310, 170, "Familia", "Probabilidad de cada una de las cinco"],
         [1310, 300, 500, 150, "Fusión", "P(familia) × P(modulación | familia)"], [1310, 510, 500, 150, "Prueba de ajuste", "¿Los puntos caben en el modelo ideal?"], [1310, 720, 500, 170, "Respuesta", "Modulación, «Desconocida» o «Indeterminada»"]].map(([x, y, w, h, t, d], i) =>
