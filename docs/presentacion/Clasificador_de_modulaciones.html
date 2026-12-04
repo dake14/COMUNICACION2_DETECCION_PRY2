@@ -54,6 +54,11 @@ h2.linea { margin-top: -18px; padding-top: 18px; }
 .bloque { background: var(--panel); border: 2px solid var(--borde); border-radius: 14px; display: flex; flex-direction: column; justify-content: center; padding: 0 26px; }
 .bloque b { font-size: 31px; }
 .bloque span { color: var(--tenue); font-size: 23px; line-height: 1.35; margin-top: 6px; }
+.bloque.mini { padding: 0 18px; border-radius: 12px; }
+.bloque.mini b { font-size: 25px; white-space: nowrap; }
+.bloque.mini span { font-size: 21px; white-space: nowrap; margin-top: 2px; line-height: 1.25; }
+.bloque.red { border: 3px solid var(--rojo); }
+.bloque.lin { border: 3px dashed var(--tenue); }
 .bloque.fin { background: var(--rojo); border-color: var(--rojo); }
 .bloque.fin span { color: #fff; }
 .valor { font-family: Anton, Impact, sans-serif; line-height: 1.2; text-align: center; white-space: nowrap; }
@@ -400,7 +405,7 @@ const L = [
     html: titulo("Tres intentos contra los ecos no ayudaron", "La diferencia queda dentro del ruido de la medida")
       + rotulos(intentos, 54, false) + leyenda(1500, 178, "Antes", "Después")
       + [["Entrenar con más niveles de ecos", "Ver más ecos no basta"], ["Reentrenar el recuperador con ecos", "La red no deshace los ecos fuertes"], ["Ecualizador lineal ciego (CMA)*", "Un ecualizador lineal no es el camino"]].map(([a, b], i) => e(140 + i * 567, 725, `<b style="font-size:29px">${a}</b><div class="tenue" style="font-size:26px;margin-top:6px">${b}</div>`, { w: 507, r: .5 + i * .15, s: "text-align:center;" })).join("")
-      + e(110, 885, "El límite parece ser la arquitectura: lo siguiente es un ecualizador no lineal", { w: 1700, r: 1.1, s: "font-size:36px;font-weight:650;text-align:center;" })
+      + e(110, 885, "El límite parece ser la arquitectura: lo siguiente es un ecualizador de decisión realimentada", { w: 1700, r: 1.1, s: "font-size:36px;font-weight:650;text-align:center;" })
       + fuente("* Medido solo con el decisor de constelación, en 1 800 señales con ecos"),
     notas: "El ecualizador se midió con otra métrica, la exactitud del decisor de constelación sobre 1 800 archivos con ecos, y por eso parte de 56,1. Los otros dos usan la evaluación completa. El reentrenamiento del recuperador se comparó con un control entrenado igual pero sin el regulador de ecos, que dio 71,0.",
     fija: (o) => barras(o, intentos) },
@@ -415,14 +420,22 @@ const L = [
     } },
   { // 16
     html: titulo("Funciona en simulación; falta la radio real", "")
-      + [["Lo logrado", "", ["18 modulaciones sin datos previos", "70,4 % de acierto con 32 canales", "Avisa en parte cuando no conoce la señal"]], ["Los límites", "", ["Con ecos fuertes acierta la mitad", "64QAM y 256QAM se confunden", "Todo se midió con señales simuladas"]], ["Lo que sigue", "rojo", ["Capturar señales con el RTL-SDR", "Hacer la demostración inalámbrica", "Probar un ecualizador no lineal"]]].map(([t, c, l], i) =>
-        e(112 + i * 590, 250, `<h3 class="${c}">${t}</h3>${l.map((p) => `<p>${p}</p>`).join("")}`, { k: "cierre", w: 530, r: .3 + i * .2 })).join(""),
-    notas: "El sistema identifica 18 modulaciones sin información previa y avisa en parte cuando no conoce la señal. Los límites son los ecos fuertes y las QAM densas. Lo siguiente es capturar con el RTL-SDR, hacer la demostración inalámbrica y cambiar la recuperación.",
+      + [["Lo logrado", "", ["18 modulaciones sin datos previos", "70,4 % de acierto con 32 canales", "Avisa en parte cuando no conoce la señal"]], ["Los límites", "", ["Con ecos fuertes acierta la mitad", "64QAM y 256QAM se confunden", "Todo se midió con señales simuladas"]], ["Lo que sigue", "rojo", ["Capturar señales con el RTL-SDR", "Hacer la demostración inalámbrica", "Probar un ecualizador DFE"]]].map(([t, c, l], i) =>
+        e(112 + i * 590, 250, `<h3 class="${c}">${t}</h3>${l.map((p) => `<p>${p}</p>`).join("")}`, { k: "cierre", w: 530, r: .3 + i * .2 })).join("")
+      + [[110, 0, 210, "Normalizador", "Tasa y portadora", ""], [370, 0, 280, "Red recuperadora", "No lineal", "red"], [700, 0, 280, "Ecualizador", "Lineal, 17 coeficientes", "lin"], [1030, 0, 275, "CNN y decisor", "Mira la constelación", ""],
+        [370, 1, 280, "4 especialistas", "Miran la señal directa", ""], [1030, 1, 275, "Regresión logística", "Familia y modulación", ""], [370, 2, 280, "Contador de tonos", "Solo para las FSK", ""],
+        [1400, 0, 410, "Fusión", "Combina las probabilidades", ""], [1400, 1, 410, "Prueba de ajuste", "¿Caben en el modelo ideal?", ""], [1400, 2, 410, "Respuesta", "O «Desconocida» o «Indeterminada»", "fin"]].map(([x, f, w, a, d, k], i) =>
+        e(x, 640 + f * 122, `<b>${a}</b><span>${d}</span>`, { k: "bloque mini " + k, w, r: .9 + i * .07, e: "crecer", s: "height:96px;" })).join(""),
+    notas: "El sistema identifica 18 modulaciones sin información previa y avisa en parte cuando no conoce la señal. Los límites son los ecos fuertes y las QAM densas. El diagrama resume el sistema: la red recuperadora es no lineal y el ecualizador que sigue es un filtro lineal de 17 coeficientes, ajustado a ciegas por mínimos cuadrados. Lo siguiente es capturar con el RTL-SDR, hacer la demostración inalámbrica y probar un ecualizador de decisión realimentada (DFE).",
     viva(o, t) {
+      const rutas = [[[-60, 688], [1610, 688], [1610, 930]], [[-60, 688], [70, 688], [70, 810], [1350, 810], [1350, 688], [1610, 688], [1610, 930]], [[-60, 688], [70, 688], [70, 932], [1350, 932], [1350, 688], [1610, 688], [1610, 930]]];
+      const largos = rutas.map((r) => r.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - r[i][0], p[1] - r[i][1]), 0));
       for (let i = 0; i < N; i++) {
-        if (i < 260) { const k = i / 260, z = k * 7, lado = i % 2 ? 1 : -1, an = 4 + k * 46; pon(o, i, 960 + (i % 4 < 2 ? lado * an : (Math.abs((z % 2) - 1) * 2 - 1) * an), 830 + k * 235, 6, 6, BLANCO); continue; }
-        const onda = i % 5, r = 50 + ((onda / 5 + (QUIETO ? 0 : t * .16)) % 1) * 700, lado = i % 2 ? 1 : -1, a = lado * (A[i] - .5) * 1.1 + (lado > 0 ? 0 : Math.PI);
-        pon(o, i, 960 + Math.cos(a) * r + G1[i] * 2, 830 + Math.sin(a) * r * .42 + G2[i] * 2, 6, 6, r < 360 ? ROJO : r < 560 ? GRIS : APAGADO);
+        const q = i % 3, r = rutas[q]; let d = ((A[i] + (QUIETO ? 0 : t * (170 + B[i] * 60) / largos[q])) % 1) * largos[q], j = 0, l;
+        while (j < r.length - 2 && d > (l = Math.hypot(r[j + 1][0] - r[j][0], r[j + 1][1] - r[j][1]))) { d -= l; j++; }
+        l = Math.hypot(r[j + 1][0] - r[j][0], r[j + 1][1] - r[j][1]);
+        const x = r[j][0] + (r[j + 1][0] - r[j][0]) * d / l, y = r[j][1] + (r[j + 1][1] - r[j][1]) * d / l, v = r[j][0] === r[j + 1][0];
+        pon(o, i, x + (v ? G1[i] * 6 : 0), y + (v ? 0 : G1[i] * 6), 5, 5, x > 1400 ? ROJO : q ? GRIS : BLANCO);
       }
     } },
 ];
